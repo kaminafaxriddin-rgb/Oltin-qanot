@@ -4,8 +4,8 @@ import threading
 import telebot
 from telebot import types
 from flask import Flask
-from config import BOT_TOKEN, ADMIN_ID, SYMBOLS
-from analyzer import get_signal
+from config import BOT_TOKEN, ADMIN_ID
+from analyzer import get_signal, get_written_analysis
 from tracker import add_trade, check_active_trades, get_active_list, get_stats_text
 
 bot = telebot.TeleBot(BOT_TOKEN)
@@ -13,18 +13,19 @@ app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "Oltin Qanot 24/7 Snayper va Kuzatuv Tizimi Faol!"
+    return "Oltin Qanot 24/7 Snayper va Analiz Tizimi Faol!"
 
 def run_web():
     port = int(os.environ.get("PORT", 8080))
     app.run(host="0.0.0.0", port=port)
 
 def main_menu():
-    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
-    buttons = [types.KeyboardButton(name) for name in SYMBOLS.keys()]
-    markup.add(*buttons)
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
     markup.add(
-        types.KeyboardButton("🔍 Hamma bozorni tekshirish"),
+        types.KeyboardButton("🥇 Oltin"),
+        types.KeyboardButton("📝 Oltin Yozma Analiz")
+    )
+    markup.add(
         types.KeyboardButton("📊 Faol Signallar"),
         types.KeyboardButton("📈 Statistika")
     )
@@ -39,11 +40,10 @@ def start_cmd(message):
         return
     bot.send_message(
         message.chat.id,
-        "🦅 **Oltin Qanot — To'liq Nazorat Tizimi**\n\n"
-        "✅ Mayda, Snayper va Ultra Snayper signallar\n"
-        "✅ Avtomatik Breakeven (zararsiz nuqtaga surish)\n"
-        "✅ TP (Foyda) va SL (Stop Loss) urilganda darhol chiqish xabari\n"
-        "✅ Siz uxlayotganingizda 24/7 kuzatuv",
+        "🦅 **Oltin Qanot — Professional Oltin Tizimi**\n\n"
+        "✅ 200+ pips, Ultra Snayper va Imperator signallar (% hisobi bilan)\n"
+        "✅ Yozma bozor tahlili (Savdo qilish mumkinmi, qaysi va qachon signal keladi)\n"
+        "✅ Avtomatik Breakeven va Chiqish nazorati (24/7)",
         parse_mode="Markdown",
         reply_markup=main_menu()
     )
@@ -55,28 +55,21 @@ def handle_text(message):
 
     text = message.text
 
-    if text in SYMBOLS:
-        wait_msg = bot.send_message(message.chat.id, f"⏳ {text} tahlil qilinmoqda...")
-        sig_data = get_signal(text)
+    if text == "🥇 Oltin":
+        wait_msg = bot.send_message(message.chat.id, "⏳ Oltin bozori tekshirilmoqda...")
+        sig_data = get_signal("🥇 Oltin")
         bot.delete_message(message.chat.id, wait_msg.message_id)
         if sig_data:
             add_trade(sig_data)
             bot.send_message(message.chat.id, sig_data["text"], parse_mode="Markdown")
         else:
-            bot.send_message(message.chat.id, f"⚪️ Hozircha **{text}** uchun aniq signal yo'q.", parse_mode="Markdown")
+            bot.send_message(message.chat.id, "⚪️ Hozircha **🥇 Oltin** uchun barcha filtrlardan o'tgan aniq kirish nuqtasi yo'q.", parse_mode="Markdown")
 
-    elif text == "🔍 Hamma bozorni tekshirish":
-        bot.send_message(message.chat.id, "📡 Barcha bozorlar tekshirilmoqda...")
-        found = 0
-        for asset in SYMBOLS.keys():
-            sig_data = get_signal(asset)
-            if sig_data:
-                if add_trade(sig_data):
-                    bot.send_message(message.chat.id, sig_data["text"], parse_mode="Markdown")
-                    found += 1
-            time.sleep(1)
-        if found == 0:
-            bot.send_message(message.chat.id, "📉 Yangi signallar topilmadi. Faol signallar kuzatuvda.")
+    elif text == "📝 Oltin Yozma Analiz":
+        wait_msg = bot.send_message(message.chat.id, "🧠 Bozor holati, sessiya va trendlar tahlil qilinmoqda...")
+        report = get_written_analysis("🥇 Oltin")
+        bot.delete_message(message.chat.id, wait_msg.message_id)
+        bot.send_message(message.chat.id, report, parse_mode="Markdown")
 
     elif text == "📊 Faol Signallar":
         bot.send_message(message.chat.id, get_active_list(), parse_mode="Markdown")
@@ -86,15 +79,13 @@ def handle_text(message):
 
 def signal_scanner_loop():
     while True:
-        for asset in SYMBOLS.keys():
-            sig_data = get_signal(asset)
-            if sig_data:
-                if add_trade(sig_data):
-                    try:
-                        bot.send_message(ADMIN_ID, f"🔔 **YANGI AVTO-SIGNAL!**\n\n{sig_data['text']}", parse_mode="Markdown")
-                    except Exception as e:
-                        print(f"Xabar xatosi: {e}")
-            time.sleep(4)
+        sig_data = get_signal("🥇 Oltin")
+        if sig_data:
+            if add_trade(sig_data):
+                try:
+                    bot.send_message(ADMIN_ID, f"🔔 **YANGI AVTO-SIGNAL!**\n\n{sig_data['text']}", parse_mode="Markdown")
+                except Exception as e:
+                    print(f"Xabar xatosi: {e}")
         time.sleep(180)
 
 def trade_monitor_loop():
