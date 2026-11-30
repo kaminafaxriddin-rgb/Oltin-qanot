@@ -1,2 +1,6 @@
-aiogram
+pyTelegramBotAPI
+yfinance
+pandas
+numpy
 pytz
+flask
