@@ -1,4 +1,2 @@
-pyTelegramBotAPI
-flask
-yfinance
-pandas
+aiogram==3.13.1
+pytz==2024.2
