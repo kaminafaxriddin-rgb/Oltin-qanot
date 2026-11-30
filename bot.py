@@ -7,9 +7,8 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
 
-BOT_TOKEN = os.getenv("BOT_TOKEN")
-TWELVE_DATA_KEY = os.getenv("TWELVE_DATA_KEY")
-ADMIN_CHAT_ID = os.getenv("ADMIN_CHAT_ID")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+TWELVE_DATA_KEY = os.getenv("TWELVE_DATA_KEY", "").strip()
 
 TZ = pytz.timezone("Asia/Tashkent")
 bot = Bot(token=BOT_TOKEN)
@@ -18,9 +17,8 @@ dp = Dispatcher()
 last_signal = None
 last_auto_sent_key = None
 subscribers = set()
-if ADMIN_CHAT_ID:
-    subscribers.add(int(ADMIN_CHAT_ID))
 
+# --- 1. BIRINCHI NAVBATDA RENDER PORTINI OCHISH (100% LIVE UCHUN) ---
 async def health_check(request):
     return web.Response(text="XM GOLD 24/7 AUTO SIGNAL BOT FAOL")
 
@@ -32,7 +30,9 @@ async def start_web_server():
     port = int(os.environ.get("PORT", 10000))
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
+    print(f"WEB SERVER {port}-PORTDA OCHILDI", flush=True)
 
+# --- 2. XM BIRJA VAQTI (24/7) ---
 def check_xm_time():
     now = datetime.datetime.now(TZ)
     weekday = now.weekday()
@@ -44,6 +44,7 @@ def check_xm_time():
         return False, "XM BIRJASI HALI OCHILMAGAN (FAOLLIK: <code>0%</code>).\n⏰ BUGUN SOAT <b>04:00</b> DA OCHILADI."
     return True, "OK"
 
+# --- 3. MATEMATIK INDIKATORLAR ---
 def calc_ema(prices, period):
     if not prices:
         return 0.0
@@ -77,6 +78,7 @@ def calc_atr(candles, period=14):
         trs.append(max(h - l, abs(h - prev_c), abs(l - prev_c)))
     return sum(trs[-period:]) / period
 
+# --- 4. XM NARXLARINI OLISH ---
 async def fetch_candles(session, interval, size=80):
     url = f"https://twelvedata.com{interval}&outputsize={size}&apikey={TWELVE_DATA_KEY}"
     for _ in range(2):
@@ -185,6 +187,7 @@ async def evaluate_xm_pro(light_mode=False):
         "avg_sell": avg_sell
     }
 
+# --- 5. JONLI FOIZLI KATTA HARFLI MENYU ---
 def get_dashboard_menu(active_tab="general", d=None):
     def mark(tab, label):
         return f"• {label} •" if active_tab == tab else label
@@ -242,6 +245,7 @@ bottom_menu = ReplyKeyboardMarkup(
     resize_keyboard=True
 )
 
+# --- 6. MATNLAR GENERATORI ---
 async def build_signal_schedule(d):
     now = datetime.datetime.now(TZ)
     weekday = now.weekday()
@@ -272,9 +276,3 @@ async def build_signal_schedule(d):
     if 5 <= hour < 11:
         sessiya = "OSIYO SESSIYASI (FAOLLIK: 65%)"
     elif 11 <= hour < 17:
-        sessiya = "YEVROPA / LONDON SESSIYASI (FAOLLIK: 85%)"
-    elif 17 <= hour < 22:
-        sessiya = "AMERIKA / NYU-YORK SESSIYASI (FAOLLIK: 95%)"
-    else:
-        sessiya = "TUNGI SESSIYA — 24/7 REJIM (FAOLLIK: 55%)"
-
